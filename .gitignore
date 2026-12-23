@@ -1,0 +1,10 @@
+.env
+__pycache__/
+.pytest_cache/
+*.db
+*.csv
+*.pdf
+.DS_Store.vscode/
+
+.vscode/
+.DS_Store

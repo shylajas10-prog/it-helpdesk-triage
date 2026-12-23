@@ -1,0 +1,4 @@
+{
+  "normal": {"vpn": "operational", "email": "operational", "software": "operational"},
+  "vpn_outage": {"vpn": "outage", "email": "operational", "software": "operational"}
+}
