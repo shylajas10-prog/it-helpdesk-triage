@@ -11,14 +11,15 @@ def decision(action, queue, runbook=None):
 def route(category, status, is_vague=False, wants_admin=False, software=None):
     """Decide what happens to a ticket. First matching rule wins."""
 
-    # 1. Service is down: don't make the user troubleshoot
+    # 1. Admin rights always go to the security team
+    if wants_admin:
+        return decision("escalate", "security", "SOFT-03")
+    
+    # 2. Service is down: don't make the user troubleshoot 
     if status == "outage":
         runbook = "VPN-04" if category == "vpn" else None
         return decision("escalate", "incident", runbook)
 
-    # 2. Admin rights always go to the security team
-    if wants_admin:
-        return decision("escalate", "security", "SOFT-03")
 
     # 3. Not enough information: ask a question
     if is_vague:
