@@ -1,0 +1,84 @@
+<!doctype html>
+<title>IT Help Desk Triage</title>
+<style>
+  body { font-family: sans-serif; margin: 24px; }
+  .columns { display: flex; gap: 32px; }              /* two columns side by side */
+  .columns > div { flex: 1; }
+  textarea { width: 100%; }
+  .sample { margin: 3px; }
+  .note { background: #eef4ff; border-left: 4px solid #3b73d9; padding: 8px; }  /* the callout box */
+</style>
+
+<h1>IT Help Desk Triage</h1>
+{% if message %}<p><b>{{ message }}</b></p>{% endif %}
+
+<div class="columns">
+  <div>
+    <h2>Ticket inbox</h2>
+    <form method="post" action="/triage">
+      <h3>Step 1. Choose the day (demo only)</h3>
+      <select name="day">
+        <option value="normal" {% if day == "normal" %}selected{% endif %}>Normal</option>
+        <option value="vpn_outage" {% if day == "vpn_outage" %}selected{% endif %}>VPN outage</option>
+      </select>
+
+      <h3>Step 2. Pick a sample OR type your own ticket</h3>
+      <p>Clicking a sample copies it into the box below.</p>
+      {% for s in samples %}
+        <!-- type="button" means: do NOT send the form, only run the line in onclick -->
+        <button type="button" class="sample" value="{{ s }}"
+                onclick="document.getElementById('ticket').value = this.value">{{ s }}</button>
+      {% endfor %}
+      <p><textarea id="ticket" name="text" rows="3" placeholder="Type a ticket here" required>{{ text }}</textarea></p>
+
+      <h3>Step 3. Run triage</h3>
+      <button>Triage</button>
+    </form>
+  </div>
+
+  <div>
+    <h2>Ticket details</h2>
+    {% if answer %}
+      <p><i>{{ text }}</i></p>
+      <p>Queue: <b>{{ answer.queue }}</b> | Action: <b>{{ answer.action }}</b></p>
+      <p>Service status: {{ answer.status or "not checked" }}</p>
+
+      <h3>What the AI noticed</h3>
+      {% if answer.facts %}
+        <ul>
+          <li>Problem: {{ answer.facts.symptom }}</li>
+          <li>Platform: {{ answer.facts.platform or "not mentioned" }}</li>
+          <li>Error: {{ answer.facts.error_text or "not mentioned" }}</li>
+          <li>Business impact: {{ answer.facts.business_impact or "not mentioned" }}</li>
+        </ul>
+      {% else %}
+        <p>AI unavailable. A person must read this ticket.</p>
+      {% endif %}
+
+      <h3>Evidence</h3>
+      <ul>
+        {% for r in answer.evidence %}<li><b>{{ r.id }}</b>: {{ r.text }}</li>
+        {% else %}<li>No runbook line used.</li>{% endfor %}
+      </ul>
+
+      <h3>Step 4. Check the draft, edit if needed, then approve</h3>
+      <p class="note">Support rep: your edits are saved only when you press Approve.
+         Nothing is sent to the employee.</p>
+      <p>Draft written by: {{ answer.draft.source }}</p>
+      <form method="post" action="/approve">
+        <input type="hidden" name="case_id" value="{{ case_id }}">
+        <textarea name="reply" rows="6" required>{{ answer.draft.reply }}</textarea>
+        <button>Approve</button>
+      </form>
+    {% else %}
+      <p>Results appear here after you press Triage.</p>
+    {% endif %}
+  </div>
+</div>
+
+<h2>Recent approvals</h2>
+<ul>
+  {% for h in history %}
+    <li>{{ h.time }} | {{ h.ticket }} | {{ h.queue }} | edited: {{ "yes" if h.edited else "no" }}</li>
+  {% else %}<li>None yet.</li>{% endfor %}
+</ul>
